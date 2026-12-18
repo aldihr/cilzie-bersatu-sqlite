@@ -5,6 +5,11 @@
 .env
 .env.*
 !.env.example
+auth.json
+.npmrc
+.envrc
+.aws
+.ssh
 .vercel
 vendor
 node_modules
@@ -13,3 +18,4 @@ storage/logs/*
 storage/framework/*
 public/hot
 public/storage
+bootstrap/cache/*.php

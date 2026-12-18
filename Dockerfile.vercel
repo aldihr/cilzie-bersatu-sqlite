@@ -21,6 +21,7 @@ COPY --from=assets /app/public/build ./public/build
 COPY Caddyfile.vercel /etc/frankenphp/Caddyfile
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
 
 ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr
