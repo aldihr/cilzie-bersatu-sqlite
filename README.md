@@ -64,3 +64,26 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# Deploy ke Vercel
+
+Repository ini memakai `Dockerfile.vercel` dan FrankenPHP pada Vercel Container Runtime. Deploy ini tidak memakai PHP runtime community. Container Runtime Vercel masih berstatus beta.
+
+## Layanan produksi yang diperlukan
+
+- Database PostgreSQL (misalnya Neon melalui Marketplace Vercel) atau MySQL yang dapat diakses dari Vercel. SQLite lokal tidak ikut dibangun atau diunggah.
+- Amazon S3 untuk gambar berita dan unggahan baru. Vercel container memiliki filesystem sementara; file yang ditulis di sana tidak boleh dianggap persisten. Integrasi Amazon S3 Vercel memakai kredensial OIDC sementara, tanpa access key statis.
+- Environment variable produksi di Vercel: `APP_KEY`, `APP_URL`, `DB_CONNECTION=pgsql`, `DB_URL` (URL PostgreSQL pooled dengan SSL), serta `FILESYSTEM_PUBLIC_DRIVER=s3`, `AWS_DEFAULT_REGION` (atau `AWS_REGION`), `AWS_BUCKET` (atau `S3_BUCKET_NAME`), dan `AWS_URL` untuk URL publik/CDN bucket. `AWS_ENDPOINT` dipakai hanya untuk endpoint S3-compatible lain.
+
+Selesaikan setup Neon dan Amazon S3 melalui Marketplace, lalu atur bucket agar publik hanya untuk objek berita (atau sambungkan URL CDN) dan pastikan role menulis/menghapus objek dengan lingkup minimum. Jangan memasukkan kredensial ke Git. Untuk sesi admin lintas instance, gunakan `SESSION_DRIVER=cookie`, `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, dan `SESSION_SAME_SITE=lax`. Gunakan `CACHE_STORE=array` serta `QUEUE_CONNECTION=sync` karena cache dan antrean database lokal tidak tersedia sebagai storage durable di container.
+
+`FILESYSTEM_PUBLIC_DRIVER` default-nya tetap `local` untuk pengembangan. Disk `public` dapat diarahkan ke endpoint S3-compatible melalui variable AWS di atas. Vite assets dibangun di dalam Docker image.
+
+## Data dan migration
+
+Deploy tidak menjalankan migration otomatis. Periksa target database, ambil backup, lalu jalankan `php artisan migrate --force` hanya setelah memastikan database target yang benar dan menyetujui perubahan skema. Tidak ada perintah `migrate:fresh`, `db:wipe`, atau seeder yang dijalankan saat container start.
+
+Database SQLite lokal dan konten berita lokal tidak dikirim ke Vercel. Jika berita/admin lokal perlu dipindahkan, lakukan ekspor dan impor terencana ke database produksi, lalu unggah dua gambar awal di `storage/app/public/berita` ke bucket dengan path yang sama (`berita/<nama-file>`). Dua JPG tersebut tetap termasuk source repository, tetapi aplikasi produksi mengambil gambar melalui disk publik S3.
+
+Admin login tetap dilindungi middleware `admin` dan rate limit 5 percobaan per menit. Migration skema harus tersedia dan akun admin perlu dibuat di database produksi sebelum dashboard dapat digunakan; gunakan command `php artisan cilzie:make-admin` pada lingkungan yang terhubung ke database produksi, atau buat akun melalui prosedur operasional yang aman.
+
+Pastikan `APP_DEBUG=false` dan buat `APP_KEY` baru untuk produksi. Jangan gunakan `.env` lokal sebagai konfigurasi produksi.

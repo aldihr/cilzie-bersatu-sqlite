@@ -14,7 +14,7 @@
                     <article class="archive-card">
                         <a class="archive-image" href="{{ route('berita.show', $item->slug) }}" aria-label="Baca {{ $item->judul }}">
                             @if ($item->gambar)
-                                <img src="{{ asset('storage/'.$item->gambar) }}" alt="Foto berita: {{ $item->judul }}">
+                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->gambar) }}" alt="Foto berita: {{ $item->judul }}">
                             @else
                                 <div class="archive-image-placeholder" aria-hidden="true"></div>
                             @endif

@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.vscode
+.env
+.env.*
+!.env.example
+.vercel
+vendor
+node_modules
+database/*.sqlite
+storage/logs/*
+storage/framework/*
+public/hot
+public/storage

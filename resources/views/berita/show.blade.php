@@ -21,7 +21,7 @@
                 </div>
             @endif
             @if ($berita->ringkasan)<p class="article-summary">{{ $berita->ringkasan }}</p>@endif
-            @if ($berita->gambar)<img class="article-cover" src="{{ asset('storage/'.$berita->gambar) }}" alt="Foto berita: {{ $berita->judul }}">@endif
+            @if ($berita->gambar)<img class="article-cover" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($berita->gambar) }}" alt="Foto berita: {{ $berita->judul }}">@endif
             <div class="article-body">{!! nl2br(e($berita->isi)) !!}</div>
         </article>
     </main>

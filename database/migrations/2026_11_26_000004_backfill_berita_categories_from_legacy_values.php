@@ -9,19 +9,23 @@ return new class extends Migration
     public function up(): void
     {
         DB::transaction(function (): void {
-            $legacyCategories = DB::select(
-                'SELECT DISTINCT kategori, HEX(BINARY kategori) AS binary_value
-                 FROM berita
-                 WHERE kategori IS NOT NULL AND BINARY kategori <> BINARY ?
-                 ORDER BY binary_value',
-                [''],
-            );
+            $legacyCategories = DB::table('berita')
+                ->select('kategori')
+                ->whereNotNull('kategori')
+                ->where('kategori', '<>', '')
+                ->distinct()
+                ->orderBy('kategori')
+                ->get();
+
+            $driver = DB::connection()->getDriverName();
 
             foreach ($legacyCategories as $legacyCategory) {
                 $name = $legacyCategory->kategori;
 
-                $category = DB::table('categories')
-                    ->whereRaw('BINARY name = BINARY ?', [$name])
+                $categoryQuery = DB::table('categories');
+                $category = ($driver === 'mysql'
+                    ? $categoryQuery->whereRaw('BINARY name = BINARY ?', [$name])
+                    : $categoryQuery->where('name', $name))
                     ->first();
 
                 if ($category) {
@@ -44,18 +48,14 @@ return new class extends Migration
                     ]);
                 }
 
-                DB::table('berita')
-                    ->whereRaw('BINARY kategori = BINARY ?', [$name])
-                    ->whereNull('category_id')
-                    ->update(['category_id' => $categoryId]);
+                $newsForCategory = fn () => $driver === 'mysql'
+                    ? DB::table('berita')->whereRaw('BINARY kategori = BINARY ?', [$name])
+                    : DB::table('berita')->where('kategori', $name);
 
-                $legacyCount = DB::table('berita')
-                    ->whereRaw('BINARY kategori = BINARY ?', [$name])
-                    ->count();
-                $mappedCount = DB::table('berita')
-                    ->whereRaw('BINARY kategori = BINARY ?', [$name])
-                    ->where('category_id', $categoryId)
-                    ->count();
+                $newsForCategory()->whereNull('category_id')->update(['category_id' => $categoryId]);
+
+                $legacyCount = $newsForCategory()->count();
+                $mappedCount = $newsForCategory()->where('category_id', $categoryId)->count();
 
                 if ($legacyCount !== $mappedCount) {
                     throw new RuntimeException(
@@ -66,7 +66,7 @@ return new class extends Migration
 
             $unmappedCount = DB::table('berita')
                 ->whereNotNull('kategori')
-                ->whereRaw('BINARY kategori <> BINARY ?', [''])
+                ->where('kategori', '<>', '')
                 ->whereNull('category_id')
                 ->count();
 

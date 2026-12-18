@@ -101,7 +101,7 @@
                             <a href="{{ route('berita.show', $item->slug) }}" aria-label="Baca berita: {{ $item->judul }}">
                                 <div class="news-image {{ ['news-image-one', 'news-image-two', 'news-image-three'][$index % 3] }}">
                                     @if ($item->gambar)
-                                        <img src="{{ asset('storage/'.$item->gambar) }}" alt="Foto berita: {{ $item->judul }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->gambar) }}" alt="Foto berita: {{ $item->judul }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
                                     @endif
                                     <span class="image-label">{{ $item->category?->name ?: ($item->kategori ?: 'BERITA') }}</span><span class="image-index">{{ sprintf('%02d', $index + 1) }}</span>
                                 </div>

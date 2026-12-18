@@ -80,7 +80,7 @@
         <input id="gambar" name="gambar" type="file" accept="image/jpeg,image/png,image/webp">
         <span class="hint">Format JPG, PNG, atau WebP; maksimal 5 MB.</span>
         @if ($berita->gambar)
-            <img class="current-image" src="{{ asset('storage/'.$berita->gambar) }}" alt="Foto berita saat ini">
+            <img class="current-image" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($berita->gambar) }}" alt="Foto berita saat ini">
             <span class="hint">Pilih file baru jika ingin mengganti foto.</span>
         @endif
     </div>
