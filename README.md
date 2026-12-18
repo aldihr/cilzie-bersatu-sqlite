@@ -68,22 +68,14 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 Repository ini memakai `Dockerfile.vercel` dan FrankenPHP pada Vercel Container Runtime. Deploy ini tidak memakai PHP runtime community. Container Runtime Vercel masih berstatus beta.
 
-## Layanan produksi yang diperlukan
+## Deploy ke Vercel tanpa database eksternal
 
-- Database PostgreSQL (misalnya Neon melalui Marketplace Vercel) atau MySQL yang dapat diakses dari Vercel. SQLite lokal tidak ikut dibangun atau diunggah.
-- Amazon S3 untuk gambar berita dan unggahan baru. Vercel container memiliki filesystem sementara; file yang ditulis di sana tidak boleh dianggap persisten. Konfigurasi Laravel saat ini memakai AWS SDK standar melalui `AWS_ACCESS_KEY_ID` dan `AWS_SECRET_ACCESS_KEY` yang disimpan sebagai secret environment variable di Vercel. Integrasi S3 Marketplace Vercel menggunakan OIDC; konfigurasi PHP/Flysystem ini belum menukar token OIDC secara otomatis. Gunakan mekanisme kredensial yang kompatibel dengan AWS SDK PHP sebelum mengaktifkan bucket produksi; jangan menganggap OIDC sudah tersambung hanya karena integration terpasang.
-- Environment variable produksi di Vercel: `APP_KEY`, `APP_URL`, `DB_CONNECTION=pgsql`, `DB_URL` (URL PostgreSQL pooled dengan SSL), serta `FILESYSTEM_PUBLIC_DRIVER=s3`, `AWS_DEFAULT_REGION` (atau `AWS_REGION`), `AWS_BUCKET` (atau `S3_BUCKET_NAME`), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, dan `AWS_URL` untuk URL publik/CDN bucket. Simpan key sebagai secret environment variable dan beri IAM policy minimum untuk objek di bucket berita. `AWS_ENDPOINT` dipakai hanya untuk endpoint S3-compatible lain. Untuk autentikasi OIDC Vercel tanpa access key, integrasi harus dibuat dan diverifikasi khusus pada runtime PHP sebelum digunakan.
+Container memakai `Dockerfile.vercel`, FrankenPHP, dan SQLite yang disertakan di `database/cilzie.sqlite`. Build Docker mengaktifkan PDO SQLite serta menyalin database dan gambar berita ke image. Tidak diperlukan MySQL atau PostgreSQL eksternal.
 
-Siapkan PostgreSQL eksternal yang dapat dijangkau Vercel (misalnya Neon), lalu atur S3 agar URL objek berita dapat dibaca publik atau melalui CDN dan batasi IAM policy ke bucket/prefix berita yang diperlukan. Jangan memasukkan kredensial ke Git. Untuk sesi admin lintas instance, gunakan `SESSION_DRIVER=cookie`, `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true`, dan `SESSION_SAME_SITE=lax`. Gunakan `CACHE_STORE=database` supaya rate limit login berbagi cache durable antarkontainer; migration Laravel sudah membuat tabel cache. Gunakan `QUEUE_CONNECTION=sync` karena tidak ada worker antrean berjalan dalam container ini.
+Hubungkan repository GitHub ke Vercel sebagai project dengan Container Runtime, lalu pastikan konfigurasi build memakai `Dockerfile.vercel`. Atur environment variable `APP_KEY` dan `APP_URL` di Vercel. Konfigurasi database, sesi, cache, antrean, dan storage untuk container sudah diberi default pada Dockerfile.
 
-`FILESYSTEM_PUBLIC_DRIVER` default-nya tetap `local` untuk pengembangan. Disk `public` dapat diarahkan ke endpoint S3-compatible melalui variable AWS di atas. Vite assets dibangun di dalam Docker image.
+SQLite berjalan dari filesystem container. Halaman publik dapat membaca data bawaan dari database. Perubahan melalui dashboard admin, sesi, gambar unggahan, dan file lain di container bersifat sementara dan dapat hilang saat container dibuat ulang atau trafik diarahkan ke instance lain. Untuk menyimpan perubahan permanen diperlukan penyimpanan persisten atau database eksternal.
 
-## Data dan migration
+Database SQLite berisi akun admin dan konten proyek. Simpan repository sebagai private. Jangan tambahkan `.env`, `database.json`, atau dump SQL ke Git. Migration tidak dijalankan otomatis saat container mulai; perubahan skema perlu diterapkan pada file SQLite lokal sebelum deploy.
 
-Deploy tidak menjalankan migration otomatis. Periksa target database, ambil backup, lalu jalankan `php artisan migrate --force` hanya setelah memastikan database target yang benar dan menyetujui perubahan skema. Tidak ada perintah `migrate:fresh`, `db:wipe`, atau seeder yang dijalankan saat container start.
-
-Database SQLite lokal dan konten berita lokal tidak dikirim ke Vercel. Jika berita/admin lokal perlu dipindahkan, lakukan ekspor dan impor terencana ke database produksi, lalu unggah dua gambar awal di `storage/app/public/berita` ke bucket dengan path yang sama (`berita/<nama-file>`). Dua JPG tersebut tetap termasuk source repository, tetapi aplikasi produksi mengambil gambar melalui disk publik S3.
-
-Admin login tetap dilindungi middleware `admin` dan rate limit 5 percobaan per menit. Migration skema harus tersedia dan akun admin perlu dibuat di database produksi sebelum dashboard dapat digunakan; gunakan command `php artisan cilzie:make-admin` pada lingkungan yang terhubung ke database produksi, atau buat akun melalui prosedur operasional yang aman.
-
-Pastikan `APP_DEBUG=false` dan buat `APP_KEY` baru untuk produksi. Jangan gunakan `.env` lokal sebagai konfigurasi produksi.
+Vite assets dibangun di dalam Docker image. Admin tetap menggunakan middleware `admin` dan rate limit login 5 percobaan per menit. Untuk produksi, atur `APP_DEBUG=false` dan gunakan `APP_KEY` yang aman di environment Vercel.

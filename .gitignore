@@ -23,6 +23,9 @@ yarn-error.log
 /.zed
 
 /database/*.sqlite
+!/database/cilzie.sqlite
+/database.json
+/*.sql
 /storage/framework/*
 !/storage/framework/.gitignore
 /storage/logs/*
