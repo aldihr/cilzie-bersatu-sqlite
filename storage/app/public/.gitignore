@@ -1,0 +1,6 @@
+*
+!.gitignore
+
+!berita/
+berita/*
+!berita/*.jpg
